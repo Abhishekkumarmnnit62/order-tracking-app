@@ -1,6 +1,6 @@
 # PaperTrail walkthrough
 
-Allow about four minutes. Start with a fresh seed and the default business date. Open the dashboard, backend/src/services/orders.ts and backend/prisma/schema.prisma in advance. Use a demo operator name. Replace the personal learning prompt before recording.
+Allow about four minutes. Start with a fresh seed and the default business date. Open the dashboard, backend/src/services/orders.ts and backend/prisma/schema.prisma in advance. Use a demo operator name.
 
 ## 0:00–0:35 · Start with the workload
 
@@ -46,7 +46,7 @@ Open the change function and point to the update predicate and transaction.
 
 Show the relation in schema.prisma.
 
-**Applicant prompt** — Spend 15 seconds sharing a real Prisma learning experience and how you checked your understanding.
+**New tool, about 15 seconds:** “Prisma and Vitest/Supertest were new to me. I learned them by following the schema, migration SQL, seed and Prisma Client calls in the services, then checking them with the Supertest API tests. The thing that confused me was re-running the seed after editing `orders.json`: existing references kept their old values. That is intentional because the upsert uses `update: {}`, so app edits survive. To load a replacement dataset I use a fresh SQLite file.”
 
 “A limitation is that submitted cases may be waiting on an authority. I’d ask the lead when follow-up becomes useful and record that date. Before exposing this outside a local demo, I’d also require staff access controls.”
 

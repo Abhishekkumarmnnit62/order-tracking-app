@@ -14,7 +14,7 @@ npm run dev
 
 Open [the dashboard](http://127.0.0.1:5173). Vite proxies /api to Express on port 3000. Stop both with Ctrl+C.
 
-Setup copies backend/.env.example to backend/.env if missing, generates Prisma Client, deploys committed migrations and seeds backend/prisma/dev.db. No external database is required. Rerunning setup inserts absent references and preserves existing edits and history. Stop servers before regenerating Prisma Client on Windows. For a fresh demo, set DATABASE_URL in backend/.env to a new file such as `file:./demo.db`, run setup and restart. APP_TODAY accepts YYYY-MM-DD and defaults to 2027-01-11. PORT configures Express and the development proxy.
+Setup copies backend/.env.example to backend/.env if missing, generates Prisma Client, deploys committed migrations and seeds backend/prisma/dev.db. No external database is required. Rerunning setup inserts absent references and preserves existing edits and history. Stop servers before regenerating Prisma Client on Windows. For a fresh demo, or when replacing `backend/data/orders.json` with a new dataset, set DATABASE_URL in backend/.env to a new file such as `file:./demo.db`, run setup and restart; existing references are never overwritten by the seed. APP_TODAY accepts YYYY-MM-DD and defaults to 2027-01-11. PORT configures Express and the development proxy.
 
 | Command | Purpose |
 | --- | --- |
@@ -72,22 +72,36 @@ A submitted order waiting on an external authority may be urgent but impossible 
 
 I would ask the operations lead, “How do you decide when a submitted case is ready for follow-up, and where could we record that signal?”
 
-## Prisma learning notes
+## New tool notes: Prisma and Vitest/Supertest
+
+Prisma (with SQLite) and Vitest + Supertest were new to me on this project. I learned them by walking through the code in the same order as the commits: reading `schema.prisma` and the generated migration SQL, running migrations and the seed, then following the Prisma Client calls in `services/orders.ts` and the API tests. Supertest made it easy to call the Express routes directly, and the test runner script (`backend/tests/run.ts`) showed how to point a throwaway SQLite file at each test run.
 
 The schema defines the Order to OrderHistory relation and unique reference. Seed upserts leave existing rows untouched. Each update matches both id and version and increments version in the same transaction as the history insert. A second writer using the old version cannot apply another transition. A test deliberately blocks history insertion with a SQLite trigger and checks rollback.
 
-**Applicant to complete** — Describe your actual first experience with Prisma, what you tried and how you verified it.
+The thing that confused me most was re-running the seed after changing `orders.json`: existing references kept their old values and only new references were inserted. That is intentional (`upsert` with `update: {}`), so edits made in the app are never overwritten. Loading a replacement dataset therefore needs a fresh SQLite file, which is documented above so the behaviour is not mistaken for a bug.
 
 ## Scope and next steps
 
 The root package overrides two dependencies of @prisma/config to address npm audit findings while retaining Prisma 6. The deepmerge-ts override crosses a major version. Recheck client generation, migration and seeding when updating Prisma, and remove these pins when the CLI ships compatible patched versions.
 
+A final check with a different dataset showed two gaps worth closing next: the seed does not validate imported data, so dates such as `2027-02-30` or `08/01/2027` silently roll over instead of failing, and replacing the dataset relies on switching to a fresh database because existing rows are kept. A small import validator (strict `YYYY-MM-DD`, known service/stage, unique references) and an explicit replace-dataset option would fix both.
+
 This is a local exercise. Operator names are self-reported. Anyone with network access to the operations API can read or change orders. The limited tracking response alone cannot protect those endpoints. Before public deployment, restrict staff access, add verified operator identities, rate-limit tracking and protect transport. For larger workloads move filtering and pagination into database queries, index duplicate keys and collect follow-up dates. The fixed business date needs a live clock for real operations. No holiday calendar or automatic polling is included.
 
 ## AI disclosure and time
 
-OpenAI Codex generated the implementation, migration through Prisma CLI, seed, tests, documentation and demo outline from the supplied assignment. It ran commands, corrected build and test issues and checked key browser flows. The applicant should independently review the code, repeat setup on a clean checkout, validate business assumptions with the team and rehearse the demo before submission.
+OpenAI Codex generated the first implementation: Prisma migration through the CLI, seed, services, routes, frontend, tests, README and demo outline. It ran commands and corrected build and test issues during that session. In the final review an AI reviewer ran the checks below and pushed the repository to GitHub. I reviewed the results and the code against the brief before submission. My own time went into reviewing and verifying the work rather than editing application code.
 
-**Applicant to complete** — Approximate personal time spent, including review and modifications: ___ hours. Add any personal changes and verification performed.
+What was checked:
+
+- `npm test` (15/15 tests), `npm run check` and `npm run build`.
+- The production build (`npm start`) serves `/`, `/orders/:id`, `/priority`, `/track` and `/api/health`.
+- Seeded counts on 11 January 2027: 12 orders, 4 late, 4 at risk, 3 on track, 1 completed; priority queue has 9 candidates and 2 held orders in the review list.
+- Customer tracking: `PT-1003` with `mei.tanaka@example.com` returns public fields only, a wrong email returns the same 404 as an unknown reference, and advancing a delivered order returns 409.
+- A different four-order dataset loaded into a separate SQLite file produced the expected deadlines, risk, priority queue and tracking result.
+
+One thing the AI got wrong: the first tracking endpoint returned no progress for paused orders, so a held customer saw only "On hold". Commit `1bdf6af` added the stage where the order was paused, without exposing the hold reason, and tightened validation so invisible-only operator names and reasons are rejected. I also had to understand that re-running the seed keeps existing rows by design, as described above.
+
+Time: about 5–6 hours in total, including reading the generated code, checking the rules against the brief, reviewing the verification above and preparing the submission. The commit timestamps (30 December 2026, about 19 minutes) are the AI generation session; the rest was review, testing and documentation.
 
 See [the walkthrough and interview questions](DEMO_SCRIPT.md).
