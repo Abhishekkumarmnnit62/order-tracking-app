@@ -77,7 +77,7 @@ export function Progress({ stage }: { stage: Order["stage"] }) {
           >
             {i < index ? <Check size={14} /> : i + 1}
           </span>
-          {stages[s]}
+          {s === "DOCS_CHECKED" ? "Documents checked" : stages[s]}
         </li>
       ))}
     </ol>

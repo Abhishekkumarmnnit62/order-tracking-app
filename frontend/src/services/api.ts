@@ -5,11 +5,15 @@ export type Order = Omit<Summary, "createdAt" | "updatedAt">;
 export type HistoryItem = Omit<OrderHistory, "changedAt"> & {
   changedAt: string;
 };
-export type Queue = ReturnType<typeof prioritize>;
+type Recommendation = Omit<
+  ReturnType<typeof prioritize>["queue"][number],
+  "createdAt" | "updatedAt"
+>;
+export type Queue = { queue: Recommendation[]; holds: Recommendation[] };
 export type PublicOrder = Pick<
   Order,
   "stage" | "service" | "reference" | "due"
->;
+> & { progress?: Order["stage"] | null };
 export async function api<T>(path: string, body?: object) {
   const response = await fetch(
     "/api/" + path,

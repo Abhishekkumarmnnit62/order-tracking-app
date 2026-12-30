@@ -6,7 +6,8 @@ import { db } from "../src/config/db";
 import { addWorkingDays, classify } from "../src/utils/calendar";
 import { overview } from "../src/services/orders";
 import { prioritize } from "../src/services/priority";
-if (process.env.DATABASE_URL !== "file:./test.db") throw Error("Run npm test");
+if (!/^file:\.\/test-[a-f0-9-]{36}\.db$/.test(process.env.DATABASE_URL ?? ""))
+  throw Error("Run npm test");
 const client = request(app);
 const base = "/api/orders";
 let id: number;
@@ -153,10 +154,36 @@ it("tracks normalized credentials and discloses only public fields", async () =>
     due: "2027-01-12",
   });
   expect(
-    Object.keys(
-      (await track("PT-1004", "lucas.pereira@example.com")).body.data,
-    ).sort(),
-  ).toEqual(["due", "reference", "service", "stage"]);
+    (await track("PT-1004", "lucas.pereira@example.com")).body.data,
+  ).toEqual({
+    reference: "PT-1004",
+    service: "POLICE_CERT",
+    stage: "ON_HOLD",
+    progress: "RECEIVED",
+    due: "2027-01-18",
+  });
+});
+it("rejects invisible audit values and missing or stale versions", async () => {
+  await patch("advance", { operator: "\u200b" }).expect(400);
+  await patch("hold", { reason: "\u0000" }).expect(400);
+  await patch("advance", { version: undefined }).expect(400);
+  await patch("advance", { version: 1 }).expect(409);
+  expect(await db.orderHistory.count()).toBe(0);
+});
+it("resumes an imported hold without inventing a reason or resetting its deadline", async () => {
+  const held = (await overview())[8];
+  expect(held.risk).toBe("LATE");
+  await patch("resume", {}, held.id).expect(200);
+  const updated = (await overview())[8];
+  expect(updated).toMatchObject({
+    stage: "DOCS_CHECKED",
+    due: held.due,
+    risk: "LATE",
+    warnings: [],
+  });
+  expect(await db.orderHistory.findMany()).toMatchObject([
+    { action: "RESUME", reason: null },
+  ]);
 });
 it("ranks by urgency then waiting time, separates holds and caps ties", async () => {
   const { queue, holds } = (await client.get(base + "/priority").expect(200))

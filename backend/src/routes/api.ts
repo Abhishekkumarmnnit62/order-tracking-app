@@ -12,7 +12,12 @@ function invalid(message: string): never {
   throw new ApiError(400, message);
 }
 function field(value: unknown, name: string) {
-  if (typeof value !== "string" || !value.trim() || value.length > 500)
+  if (
+    typeof value !== "string" ||
+    value.length > 500 ||
+    !/[^\s\p{Cf}\p{Cc}]/u.test(value) ||
+    /\p{Cc}/u.test(value.trim())
+  )
     invalid("Invalid " + name);
   return value.trim();
 }
@@ -105,5 +110,8 @@ api.post("/track", async (req, res) => {
   if (!order || email !== order.email)
     throw new ApiError(404, "Unable to verify order. Check both details.");
   const { service, stage } = order;
-  res.json({ data: { reference, service, stage, due: dueDate(order) } });
+  const progress = stage === "ON_HOLD" ? order.heldFrom : undefined;
+  res.json({
+    data: { reference, service, stage, progress, due: dueDate(order) },
+  });
 });

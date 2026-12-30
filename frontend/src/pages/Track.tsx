@@ -68,7 +68,7 @@ export function Track() {
           <h2>
             {order.reference} · {services[order.service]}
           </h2>
-          <Progress stage={order.stage} />
+          <Progress stage={order.progress ?? order.stage} />
           <p>{descriptions[order.stage]}</p>
           <p>
             Target completion · <strong>{date(order.due, true)}</strong>

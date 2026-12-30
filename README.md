@@ -18,7 +18,7 @@ Setup copies backend/.env.example to backend/.env if missing, generates Prisma C
 
 | Command | Purpose |
 | --- | --- |
-| npm test | Migrate a separate backend/prisma/test.db and run Vitest and Supertest. Test rows are cleared before each case. Reserve that filename for tests. |
+| npm test | Migrate a uniquely named SQLite file under backend/prisma, run Vitest and Supertest, then remove that run's database. |
 | npm run check | Strict TypeScript checks for both workspaces |
 | npm run build | Compile backend and bundle frontend |
 | npm start | Serve the built app and API together on [port 3000](http://127.0.0.1:3000) |
@@ -46,7 +46,7 @@ Responses wrap results in `data` and failures in `error`. IDs are numeric. Valid
 | PATCH /api/orders/:id/advance | JSON operator and version |
 | PATCH /api/orders/:id/hold | JSON operator, version and reason |
 | PATCH /api/orders/:id/resume | JSON operator and version |
-| POST /api/track | JSON reference and email. Returns only reference, service, stage and due. |
+| POST /api/track | JSON reference and email. Returns reference, service, stage and due. Paused orders also return progress for the public step indicator. |
 
 For example, read the order first and submit `{"operator":"Kim","version":0,"reason":"Awaiting passport scan"}` to its hold endpoint if the version is zero. Reload after a conflict. The server selects the next stage and rejects unexpected body keys.
 
@@ -79,6 +79,8 @@ The schema defines the Order to OrderHistory relation and unique reference. Seed
 **Applicant to complete** — Describe your actual first experience with Prisma, what you tried and how you verified it.
 
 ## Scope and next steps
+
+The root package overrides two dependencies of @prisma/config to address npm audit findings while retaining Prisma 6. The deepmerge-ts override crosses a major version. Recheck client generation, migration and seeding when updating Prisma, and remove these pins when the CLI ships compatible patched versions.
 
 This is a local exercise. Operator names are self-reported. Anyone with network access to the operations API can read or change orders. The limited tracking response alone cannot protect those endpoints. Before public deployment, restrict staff access, add verified operator identities, rate-limit tracking and protect transport. For larger workloads move filtering and pagination into database queries, index duplicate keys and collect follow-up dates. The fixed business date needs a live clock for real operations. No holiday calendar or automatic polling is included.
 

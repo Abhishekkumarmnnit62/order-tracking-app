@@ -62,7 +62,7 @@ Show the relation in schema.prisma.
 
 **Why compute duplicate warnings before filtering?** A stage filter might hide the other matching order. The warning must still be visible. The comparison uses normalized email, service and receipt date.
 
-**Could a customer access internal data?** The tracking endpoint explicitly selects four public response fields. Separate operations routes lack access controls in this local exercise. They need an authorization boundary before deployment.
+**Could a customer access internal data?** Tracking returns only public order information, including the last processing step for paused orders. Separate operations routes lack access controls in this local exercise. They need an authorization boundary before deployment.
 
 **What happens if setup runs twice?** Upsert matches the unique reference and applies an empty update to existing records. Real edits survive and no artificial history appears.
 
