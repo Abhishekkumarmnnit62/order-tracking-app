@@ -27,8 +27,9 @@ export function elapsed(start: string, end: string) {
   return days;
 }
 export const risks = ["LATE", "AT_RISK", "ON_TRACK", "COMPLETED"] as const;
-export function classify(stage: Stage, due: string, now = today) {
+export function classify(stage: Stage, due: string, now = today): (typeof risks)[number] {
   if (stage === "DELIVERED") return "COMPLETED";
   if (due < now) return "LATE";
   return due <= addWorkingDays(now, 2) ? "AT_RISK" : "ON_TRACK";
 }
+
