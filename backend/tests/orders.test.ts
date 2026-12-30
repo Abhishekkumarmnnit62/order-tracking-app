@@ -88,6 +88,22 @@ it("advances once under concurrent writes and records exactly one event", async 
     newStage: "ISSUED",
   });
 });
+it("stamps history on the simulated business date with the current time of day", async () => {
+  const before = new Date();
+  await patch("advance").expect(200);
+  const [event] = (await client.get(base + "/" + id + "/history").expect(200))
+    .body.data;
+  const stamp = new Date(event.changedAt);
+  expect([stamp.getFullYear(), stamp.getMonth(), stamp.getDate()]).toEqual([
+    2027, 0, 11,
+  ]);
+  const clock = (date: Date) =>
+    ((date.getHours() * 60 + date.getMinutes()) * 60 + date.getSeconds()) *
+      1000 +
+    date.getMilliseconds();
+  const gap = Math.abs(clock(stamp) - clock(before));
+  expect(Math.min(gap, 86_400_000 - gap)).toBeLessThan(60_000);
+});
 it("rejects skips, blank fields, invalid resume and delivered edits without history", async () => {
   await patch("advance", { stage: "DELIVERED" }).expect(400);
   await patch("advance", { operator: " " }).expect(400);

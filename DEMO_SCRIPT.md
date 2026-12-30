@@ -52,7 +52,7 @@ Show the relation in schema.prisma.
 
 ## Interview practice
 
-**Why store dates as strings?** The inputs are calendar dates. Fixed-width YYYY-MM-DD values sort chronologically, and UTC day increments avoid local midnight shifts. Actual audit timestamps use Prisma DateTime.
+**Why store dates as strings?** The inputs are calendar dates. Fixed-width YYYY-MM-DD values sort chronologically, and UTC day increments avoid local midnight shifts. Audit timestamps use Prisma DateTime, stamped with APP_TODAY plus the current time of day so history stays on the simulated date.
 
 **Why does a Saturday receipt start on Monday?** The helper increments before counting. It skips Sunday and counts Monday as day one. Holidays have no special handling.
 

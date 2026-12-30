@@ -1,7 +1,13 @@
 import type { Action, Order, Stage } from "@prisma/client";
 import { db } from "../config/db";
 import { ApiError } from "../middleware/errors";
-import { addWorkingDays, targets, classify, today } from "../utils/calendar";
+import {
+  addWorkingDays,
+  targets,
+  classify,
+  today,
+  simulatedNow,
+} from "../utils/calendar";
 export const dueDate = (o: Order) =>
   addWorkingDays(o.receivedOn, targets[o.service]);
 export async function findOrder(id: number) {
@@ -74,6 +80,7 @@ export async function change(
         previousStage,
         newStage: updated.stage,
         changedBy,
+        changedAt: simulatedNow(),
         reason,
       },
     });

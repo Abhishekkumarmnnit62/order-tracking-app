@@ -56,7 +56,7 @@ Date-only fields use sortable ISO strings. UTC arithmetic counts weekdays strict
 
 Delivered always means completed, including PT-1005, delivered after its deadline. Other orders are late after the official due date and at risk from two working days before it through the date itself. Remaining orders are on track. Holds never stop the clock. Customer dates affect recommendations only.
 
-Received → Docs checked → Submitted → Issued → Delivered. Each advance moves one step. Active stages allow a hold with a reason. Resume restores heldFrom and clears hold fields. Every change requires an operator and resets stageSince to APP_TODAY. Audit timestamps record actual write time, which can differ from the simulated date. No events are inferred from imported snapshots.
+Received → Docs checked → Submitted → Issued → Delivered. Each advance moves one step. Active stages allow a hold with a reason. Resume restores heldFrom and clears hold fields. Every change requires an operator and resets stageSince to APP_TODAY. History timestamps use APP_TODAY with the current local time of day, so audit entries stay on the simulated date. No events are inferred from imported snapshots.
 
 - Raw JSON retains original input. Import and verification trim and lowercase email, including PT-1003. Reference lookup trims and uppercases input.
 - Matching normalized email, service and receipt date flag PT-1007 and PT-1008 as possible duplicates. Both references remain independently actionable.
@@ -94,13 +94,13 @@ OpenAI Codex generated the first implementation: Prisma migration through the CL
 
 What was checked:
 
-- `npm test` (15/15 tests), `npm run check` and `npm run build`.
+- `npm test` (16/16 tests), `npm run check` and `npm run build`.
 - The production build (`npm start`) serves `/`, `/orders/:id`, `/priority`, `/track` and `/api/health`.
 - Seeded counts on 11 January 2027: 12 orders, 4 late, 4 at risk, 3 on track, 1 completed; priority queue has 9 candidates and 2 held orders in the review list.
 - Customer tracking: `PT-1003` with `mei.tanaka@example.com` returns public fields only, a wrong email returns the same 404 as an unknown reference, and advancing a delivered order returns 409.
 - A different four-order dataset loaded into a separate SQLite file produced the expected deadlines, risk, priority queue and tracking result.
 
-One thing the AI got wrong: the first tracking endpoint returned no progress for paused orders, so a held customer saw only "On hold". Commit `1bdf6af` added the stage where the order was paused, without exposing the hold reason, and tightened validation so invisible-only operator names and reasons are rejected. I also had to understand that re-running the seed keeps existing rows by design, as described above.
+One thing the AI got wrong: the first tracking endpoint returned no progress for paused orders, so a held customer saw only "On hold". Commit `1bdf6af` added the stage where the order was paused, without exposing the hold reason, and tightened validation so invisible-only operator names and reasons are rejected. A later check caught that history timestamps used the real system clock, so entries showed 30 December 2026 even though the business date was 11 January 2027; they now combine `APP_TODAY` with the current time of day, with a test covering it. I also had to understand that re-running the seed keeps existing rows by design, as described above.
 
 Time: about 5–6 hours in total, including reading the generated code, checking the rules against the brief, reviewing the verification above and preparing the submission. The commit timestamps (30 December 2026, about 19 minutes) are the AI generation session; the rest was review, testing and documentation.
 

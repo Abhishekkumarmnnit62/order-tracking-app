@@ -26,6 +26,15 @@ export function elapsed(start: string, end: string) {
   while (cursor < stop) if (tick(cursor)) days++;
   return days;
 }
+// Audit timestamps stay on the simulated business date while keeping the real time of day.
+export function simulatedNow(clock = new Date()) {
+  const pad = (value: number, length = 2) =>
+    String(value).padStart(length, "0");
+  const time = [clock.getHours(), clock.getMinutes(), clock.getSeconds()]
+    .map((part) => pad(part))
+    .join(":");
+  return new Date(today + "T" + time + "." + pad(clock.getMilliseconds(), 3));
+}
 export const risks = ["LATE", "AT_RISK", "ON_TRACK", "COMPLETED"] as const;
 export function classify(
   stage: Stage,
