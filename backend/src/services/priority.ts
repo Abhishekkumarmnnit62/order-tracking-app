@@ -1,5 +1,10 @@
 import { today, elapsed, addWorkingDays } from "../utils/calendar";
 import type { Summary } from "./orders";
+
+function duration(days: number) {
+  return days + (days === 1 ? " working day" : " working days");
+}
+
 function recommend(order: Summary) {
   const customer = order.neededBy && order.neededBy < order.due;
   const deadline = customer ? order.neededBy! : order.due;
@@ -8,7 +13,7 @@ function recommend(order: Summary) {
   const overdue = elapsed(deadline, today);
   const urgency =
     deadline < today
-      ? "missed (" + overdue + " working days overdue)"
+      ? "missed (" + duration(overdue) + " overdue)"
       : deadline === today
         ? "today"
         : deadline <= addWorkingDays(today, 2)
@@ -19,7 +24,7 @@ function recommend(order: Summary) {
     deadline,
     waiting,
     overdue,
-    reason: label + " " + urgency + " · " + waiting + " working days in stage",
+    reason: label + " " + urgency + " · " + duration(waiting) + " in stage",
   };
 }
 export function prioritize(rows: Summary[]) {

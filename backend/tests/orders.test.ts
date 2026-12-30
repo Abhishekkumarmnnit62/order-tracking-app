@@ -1,4 +1,4 @@
-import { beforeEach, afterAll, it, expect } from "vitest";
+import { beforeEach, afterAll, it, expect, vi } from "vitest";
 import request from "supertest";
 import { app } from "../src/app";
 import { seed } from "../prisma/seed";
@@ -115,12 +115,27 @@ it("rolls back the stage if history insertion fails", async () => {
   await db.$executeRawUnsafe(
     "CREATE TRIGGER reject_event BEFORE INSERT ON OrderHistory BEGIN SELECT RAISE(ABORT,'test'); END",
   );
+  const logged = vi.spyOn(console, "error").mockImplementation(() => {});
   try {
     await patch("advance").expect(500);
+    expect(logged).toHaveBeenCalledOnce();
     expect((await overview())[0].version).toBe(0);
   } finally {
+    logged.mockRestore();
     await db.$executeRawUnsafe("DROP TRIGGER reject_event");
   }
+});
+it("allows only consecutive steps from receipt to delivery", async () => {
+  const received = (await overview())[2];
+  const steps = ["DOCS_CHECKED", "SUBMITTED", "ISSUED", "DELIVERED"];
+  for (const [version, stage] of steps.entries()) {
+    const response = await patch("advance", { version }, received.id).expect(
+      200,
+    );
+    expect(response.body.data.stage).toBe(stage);
+  }
+  await patch("advance", { version: 4 }, received.id).expect(409);
+  expect(await db.orderHistory.count()).toBe(4);
 });
 it("tracks normalized credentials and discloses only public fields", async () => {
   const track = (reference: string, email: string) =>
